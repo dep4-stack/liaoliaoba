@@ -1035,7 +1035,7 @@
     const col = e.target.closest('.col'); if (!col) return;
     const area = col.closest('.area'), from = Number(area.dataset.from);
     const offset = e.clientY - col.getBoundingClientRect().top;
-    const start = from + Math.floor(offset / PX / 30) * 30;
+    const start = from + Math.max(0, Math.floor(offset / PX)); // 用實際點到的那一分鐘找節次，不再取整到 30 分
     openBooking({ date: state.date, zone: col.dataset.zone, start: hm(start) });
   });
 
