@@ -503,6 +503,9 @@
   /* 英文標語用樣式畫出來（不是網頁文字），翻譯外掛就不會在旁邊插入「環」「一杯咖啡，還有」等翻譯 */
   .motto [data-t]::before, footer .sig [data-t]::before { content: attr(data-t); }
   .motto i, footer .sig i { font-style: normal; white-space: pre-wrap; }
+  /* 時間欄：每節顯示上課～下課時間 */
+  .tcell.pt { flex-direction: column; justify-content: center; line-height: 1.1; border-top: 0; }
+  .tcell.pt i { font-style: normal; font-size: .8em; opacity: .6; line-height: .9; }
 </style>
 </head>
 <body>
@@ -967,15 +970,21 @@
     const [from, to] = viewRange(all), n = zones.length, H = (to - from) * PX;
     const y = t => (min(t) - from) * PX;
     let tcol = '', pcol = '', area = '';
-    for (let t = from; t <= to; t += 30) {
-      if (t < to) tcol += `<div class="tcell${t % 60 === 0 ? ' hour' : ''}" style="top:${(t - from) * PX}px;height:${30 * PX}px">${hm(t)}</div>`;
-      area += `<div class="hline${t % 60 === 0 ? ' hour' : ''}" style="top:${(t - from) * PX}px"></div>`;
+    // 時間欄照學校課表的上下課時間顯示（例如 第1節 08:35～09:20），不再用每 30 分鐘一格
+    const PER = (c.periods || []).filter(p => min(p.start) < to && min(p.end) > from);
+    if (!PER.length) {
+      for (let t = from; t <= to; t += 30) {
+        if (t < to) tcol += `<div class="tcell${t % 60 === 0 ? ' hour' : ''}" style="top:${(t - from) * PX}px;height:${30 * PX}px">${hm(t)}</div>`;
+        area += `<div class="hline${t % 60 === 0 ? ' hour' : ''}" style="top:${(t - from) * PX}px"></div>`;
+      }
     }
-    (c.periods || []).forEach(p => {
+    PER.forEach(p => {
       const s = Math.max(min(p.start), from), e = Math.min(min(p.end), to);
       if (s >= e) return;
       const brk = !/節/.test(p.name);
       pcol += `<div class="pcell${brk ? ' brk' : ''}" title="${esc(p.name)} ${p.start}–${p.end}" style="top:${(s - from) * PX + 1}px;height:${(e - s) * PX - 2}px">${esc(p.name)}</div>`;
+      tcol += `<div class="tcell pt" style="top:${(s - from) * PX + 1}px;height:${(e - s) * PX - 2}px"><span>${p.start}</span><i>～</i><span>${p.end}</span></div>`;
+      area += `<div class="hline hour" style="top:${(s - from) * PX}px"></div><div class="hline" style="top:${(e - from) * PX}px"></div>`;
     });
     const axis = `<div class="pcol">${pcol}</div><div class="tcol">${tcol}</div>`;
     const open = min(c.open), close = min(c.close);
